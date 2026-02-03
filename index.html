@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blueberry Intelligence V2 - Management Control</title>
+    <title>Blueberry Audit V3 - Normalisation & Contrôle</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -13,31 +13,35 @@
         .nav-active { background-color: #1e293b; color: white; border-radius: 12px; }
         .card { background: white; border-radius: 24px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; }
         .tab-btn { transition: all 0.2s ease; padding: 10px 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
-        .sticky-table thead th { position: sticky; top: 0; background: #f8fafc; z-index: 10; }
+        .badge-a { background: #dcfce7; color: #166534; font-weight: 900; }
     </style>
 </head>
 <body class="min-h-screen">
 
-    <div id="importPanel" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-6">
-        <div class="bg-white p-10 rounded-[40px] shadow-2xl max-w-2xl w-full border border-blue-500/20">
-            <h2 class="text-3xl font-black text-slate-800 mb-2 text-center italic tracking-tighter uppercase">Blueberry Intelligence V2</h2>
-            <p class="text-center text-slate-400 text-sm mb-8">Outil d'Audit pour Contrôle de Gestion</p>
+    <div id="importPanel" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-6 overflow-y-auto">
+        <div class="bg-white p-10 rounded-[40px] shadow-2xl max-w-3xl w-full my-auto border border-blue-500/20">
+            <h2 class="text-3xl font-black text-slate-800 mb-2 text-center uppercase italic tracking-tighter">Blueberry Master Audit</h2>
+            <p class="text-center text-slate-400 text-sm mb-8">Intelligence de Normalisation des Articles incluse</p>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
                 <div class="p-5 border rounded-3xl bg-slate-50">
-                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes Janvier 2025</label>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes 2025</label>
                     <input type="file" id="f25" class="text-xs w-full">
                 </div>
                 <div class="p-5 border rounded-3xl bg-slate-50">
-                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes Janvier 2026</label>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes 2026</label>
                     <input type="file" id="f26" class="text-xs w-full">
                 </div>
-                <div class="p-5 border rounded-3xl bg-blue-50 md:col-span-2">
-                    <label class="block text-[10px] font-black uppercase text-blue-500 mb-2">Base Familles (Multiple sélection possible)</label>
+                <div class="p-5 border rounded-3xl bg-blue-50">
+                    <label class="block text-[10px] font-black uppercase text-blue-500 mb-2">Base Familles</label>
                     <input type="file" id="fMap" multiple class="text-xs w-full">
                 </div>
+                <div class="p-5 border rounded-3xl bg-emerald-50">
+                    <label class="block text-[10px] font-black uppercase text-emerald-600 mb-2">Fichier Remplacer (Substitution)</label>
+                    <input type="file" id="fReplace" class="text-xs w-full">
+                </div>
             </div>
-            <button onclick="startAnalysis()" class="w-full bg-blue-600 text-white font-black py-5 rounded-2xl hover:bg-blue-700 transition shadow-xl uppercase tracking-widest text-sm">Générer les Rapports</button>
+            <button onclick="startAnalysis()" class="w-full bg-blue-600 text-white font-black py-5 rounded-2xl hover:bg-blue-700 transition shadow-xl uppercase tracking-widest text-sm">Analyser & Normaliser</button>
         </div>
     </div>
 
@@ -46,125 +50,74 @@
             <div class="max-w-8xl mx-auto px-6 h-20 flex items-center justify-between">
                 <div class="flex items-center gap-4">
                     <span class="text-2xl font-black text-slate-900 tracking-tighter uppercase italic">Blueberry <span class="text-blue-600">Audit</span></span>
-                    
                     <select id="siteFilter" onchange="applyGlobalFilter()" class="ml-10 bg-slate-100 border-none rounded-xl px-4 py-2 text-xs font-black uppercase text-slate-600">
                         <option value="GLOBAL">🌏 Vue Globale</option>
-                        <option value="RABAT">📍 Rabat (Siège/Liv/AM)</option>
+                        <option value="RABAT">📍 Rabat</option>
                         <option value="MOHAMMEDIA">📍 Mohammedia</option>
                         <option value="MEGA MALL">📍 Mega Mall</option>
                         <option value="ARRIBAT CENTER">📍 Arribat Center</option>
                         <option value="CASA">📍 Casablanca</option>
                     </select>
                 </div>
-                
                 <nav class="flex gap-2">
-                    <button onclick="showPage('sites')" id="nav-sites" class="tab-btn nav-active">Performance Sites</button>
-                    <button onclick="showPage('segments')" id="nav-segments" class="tab-btn">Segments & Pôles</button>
-                    <button onclick="showPage('variance')" id="nav-variance" class="tab-btn">Variance (Prix/Vol)</button>
-                    <button onclick="showPage('products')" id="nav-products" class="tab-btn">Top/Flop Plats</button>
+                    <button onclick="showPage('sites')" id="nav-sites" class="tab-btn nav-active">Sites</button>
+                    <button onclick="showPage('variance')" id="nav-variance" class="tab-btn">Variance</button>
+                    <button onclick="showPage('products')" id="nav-products" class="tab-btn">Top/Flop</button>
                     <button onclick="showPage('pareto')" id="nav-pareto" class="tab-btn text-emerald-600">Pareto ABC</button>
                 </nav>
             </div>
         </header>
 
-        <main class="flex-1 max-w-8xl mx-auto p-6 lg:p-10 w-full">
-            
+        <main class="max-w-8xl mx-auto p-6 lg:p-10 w-full">
             <div id="page-sites" class="page-content space-y-8">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <div class="card p-6 border-l-4 border-blue-500">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">CA 2026 (Site sélectionné)</p>
-                        <p id="kpi-ca26" class="text-2xl font-black text-slate-900">0 DH</p>
-                    </div>
-                    <div class="card p-6">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Évolution</p>
-                        <p id="kpi-evo" class="text-2xl font-black">0%</p>
-                    </div>
-                    <div class="card p-6">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Part du CA Global</p>
-                        <p id="kpi-share" class="text-2xl font-black text-slate-500">0%</p>
-                    </div>
-                    <div class="card p-6 border-l-4 border-emerald-500">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Top Famille Site</p>
-                        <p id="kpi-topfam" class="text-lg font-black text-emerald-600">-</p>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div class="card p-8 h-[400px]"><canvas id="chartSitesCompare"></canvas></div>
-                    <div class="card p-8 h-[400px]"><canvas id="chartSitesShare"></canvas></div>
-                </div>
-            </div>
-
-            <div id="page-segments" class="page-content hidden space-y-8">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div class="card p-8">
-                        <h3 class="font-black text-xs uppercase mb-6">Resto vs Bar : Evolution</h3>
-                        <canvas id="chartTypeEvo"></canvas>
-                    </div>
-                    <div class="card p-8">
-                        <h3 class="font-black text-xs uppercase mb-6">Focus Pâtisserie / Glace</h3>
-                        <div id="listPatGlace" class="space-y-4"></div>
-                    </div>
-                </div>
+                <div id="siteKpis" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+                <div class="card p-8 h-[400px]"><canvas id="chartSitesCompare"></canvas></div>
             </div>
 
             <div id="page-variance" class="page-content hidden space-y-8">
-                <div class="bg-blue-900 text-white p-8 rounded-[40px] shadow-xl">
-                    <h2 class="text-xl font-bold mb-2">Analyse de la Variance</h2>
-                    <p class="text-blue-200 text-sm">Décomposition de la variation du CA entre l'Effet Prix (hausse/baisse tarifaire) et l'Effet Volume (hausse/baisse de fréquentation).</p>
+                <div class="bg-slate-900 text-white p-8 rounded-[40px]">
+                    <h3 class="text-lg font-bold">Analyse de Variance Normalisée</h3>
+                    <p class="text-slate-400 text-sm">Explique le changement de CA par produit après fusion des anciens noms.</p>
                 </div>
-                <div class="card p-8 h-[450px]"><canvas id="chartVariance"></canvas></div>
+                <div class="card p-8 h-[500px]"><canvas id="chartVariance"></canvas></div>
             </div>
 
-            <div id="page-products" class="page-content hidden space-y-8">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                    <div class="card overflow-hidden">
-                        <div class="p-6 bg-emerald-50 border-b border-emerald-100 font-black text-emerald-700 text-xs uppercase">🚀 Top 15 Croissances CA (DH)</div>
-                        <div id="topList" class="divide-y"></div>
-                    </div>
-                    <div class="card overflow-hidden">
-                        <div class="p-6 bg-red-50 border-b border-red-100 font-black text-red-700 text-xs uppercase">🔻 Top 15 Déclins CA (DH)</div>
-                        <div id="flopList" class="divide-y"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="page-pareto" class="page-content hidden space-y-8">
+            <div id="page-products" class="page-content hidden grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div class="card overflow-hidden">
-                    <div class="p-6 border-b font-black text-xs uppercase">Classification ABC des articles (80% du CA)</div>
-                    <div class="overflow-x-auto max-h-[600px] sticky-table">
-                        <table class="w-full text-left">
-                            <thead>
-                                <tr class="text-[10px] font-black uppercase text-slate-400 bg-slate-50">
-                                    <th class="p-4">Classe</th>
-                                    <th class="p-4">Article</th>
-                                    <th class="p-4 text-right">CA 2026</th>
-                                    <th class="p-4 text-right">Part %</th>
-                                    <th class="p-4 text-right">Cumul %</th>
-                                </tr>
-                            </thead>
-                            <tbody id="paretoTable" class="text-sm"></tbody>
-                        </table>
-                    </div>
+                    <div class="p-6 bg-emerald-50 font-black text-emerald-700 text-xs uppercase">🚀 Top Progressions (Nettoyé)</div>
+                    <div id="topList" class="divide-y"></div>
+                </div>
+                <div class="card overflow-hidden">
+                    <div class="p-6 bg-red-50 font-black text-red-700 text-xs uppercase">🔻 Top Déclins (Nettoyé)</div>
+                    <div id="flopList" class="divide-y"></div>
                 </div>
             </div>
 
+            <div id="page-pareto" class="page-content hidden">
+                <div class="card overflow-hidden">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 border-b text-[10px] font-black uppercase text-slate-400">
+                            <tr><th class="p-4">Rang</th><th class="p-4">Article (Normalisé)</th><th class="p-4 text-right">CA 2026</th><th class="p-4 text-right">Cumul %</th><th class="p-4 text-center">Classe</th></tr>
+                        </thead>
+                        <tbody id="paretoTable" class="text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
         </main>
     </div>
 
     <script>
-        let db25 = [], db26 = [], mapping = {};
+        let raw25 = [], raw26 = [], mappingFam = {}, substitutionMap = {};
         let filtered25 = [], filtered26 = [];
-        let siteStats = {};
-        let currentCharts = [];
+        let charts = [];
 
-        // --- MOTEUR DE SEGMENTATION ---
-        function getSiteName(nomSite) {
-            if (!nomSite) return "RABAT";
-            const ns = nomSite.toUpperCase();
-            if (ns.includes("MOHAMMEDIA")) return "MOHAMMEDIA";
-            if (ns.includes("MEGA MALL") || ns.includes("MM ")) return "MEGA MALL";
-            if (ns.includes("ARRIBAT CENTER")) return "ARRIBAT CENTER";
-            if (ns.includes("CASA")) return "CASA";
+        // --- MOTEURS ---
+        function getSiteName(nom) {
+            const n = (nom || "").toUpperCase();
+            if (n.includes("MOHAMMEDIA")) return "MOHAMMEDIA";
+            if (n.includes("MEGA MALL") || n.includes("MM ")) return "MEGA MALL";
+            if (n.includes("ARRIBAT CENTER")) return "ARRIBAT CENTER";
+            if (n.includes("CASA")) return "CASA";
             return "RABAT";
         }
 
@@ -172,222 +125,166 @@
             const f25 = document.getElementById('f25').files[0];
             const f26 = document.getElementById('f26').files[0];
             const fMaps = document.getElementById('fMap').files;
+            const fSub = document.getElementById('fReplace').files[0];
 
-            if (!f25 || !f26 || fMaps.length === 0) return alert("Charger tous les fichiers.");
+            if (!f25 || !f26 || fMaps.length === 0 || !fSub) return alert("Tous les fichiers sont requis (Substitution incluse).");
 
-            // 1. Mapping
-            mapping = {};
+            // 1. Charger Substitutions
+            const replaceRows = await readXls(fSub);
+            substitutionMap = {};
+            replaceRows.forEach(r => {
+                const code = r['Code article'];
+                const replaceWith = r['Articles a remplacer'];
+                if (code && replaceWith && replaceWith.trim() !== "") {
+                    substitutionMap[code] = replaceWith.trim().toUpperCase();
+                }
+            });
+
+            // 2. Charger Mapping Familles
+            mappingFam = {};
             for (let f of fMaps) {
                 const rows = await readXls(f);
                 rows.forEach(r => {
                     const code = r['Code article'];
-                    if (code) mapping[code] = {
-                        fam: r['Famille'] || 'AUTRES',
-                        type: r['TYPE'] || 'NON DÉFINI',
-                        pg: r['PAT/GLACE'] || 'NON DÉFINI'
-                    };
+                    if (code) mappingFam[code] = r['Famille'] || 'AUTRES';
                 });
             }
 
-            // 2. Ventes avec injection de Site
-            db25 = (await readXls(f25)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
-            db26 = (await readXls(f26)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
+            // 3. Charger Ventes
+            raw25 = (await readXls(f25)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
+            raw26 = (await readXls(f26)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
 
             applyGlobalFilter();
             document.getElementById('importPanel').classList.add('hidden');
             document.getElementById('mainUI').classList.remove('hidden');
         }
 
+        function aggregateNormalized(data) {
+            const agg = {};
+            data.forEach(r => {
+                const code = r['Code article'];
+                // RÈGLE : Si substitution existe, on prend le nouveau nom, sinon le nom d'origine
+                const name = substitutionMap[code] || (r['Nom Code article'] || "").toUpperCase();
+                
+                if (!agg[name]) agg[name] = { ca: 0, qt: 0, site: r._site, code: code };
+                agg[name].ca += (parseFloat(r['CA HT']) || 0);
+                agg[name].qt += (parseFloat(r['QT']) || 0);
+            });
+            return agg;
+        }
+
         function applyGlobalFilter() {
             const site = document.getElementById('siteFilter').value;
+            filtered25 = site === "GLOBAL" ? raw25 : raw25.filter(r => r._site === site);
+            filtered26 = site === "GLOBAL" ? raw26 : raw26.filter(r => r._site === site);
             
-            if (site === "GLOBAL") {
-                filtered25 = db25;
-                filtered26 = db26;
-            } else {
-                filtered25 = db25.filter(r => r._site === site);
-                filtered26 = db26.filter(r => r._site === site);
-            }
+            const agg25 = aggregateNormalized(filtered25);
+            const agg26 = aggregateNormalized(filtered26);
+
+            // Fusion pour Analyse de Variance
+            const merged = {};
+            const allNames = new Set([...Object.keys(agg25), ...Object.keys(agg26)]);
             
-            refreshDashboard();
-        }
+            allNames.forEach(name => {
+                const d25 = agg25[name] || {ca:0, qt:0};
+                const d26 = agg26[name] || {ca:0, qt:0};
+                const p25 = d25.qt > 0 ? d25.ca/d25.qt : 0;
+                const p26 = d26.qt > 0 ? d26.ca/d26.qt : 0;
 
-        function refreshDashboard() {
-            clearCharts();
-            
-            // Calculs de base
-            const ca25 = filtered25.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
-            const ca26 = filtered26.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
-            const global26 = db26.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
-
-            // KPI UI
-            document.getElementById('kpi-ca26').innerText = fmt(ca26);
-            const evo = ca25 > 0 ? ((ca26 - ca25) / ca25 * 100) : 0;
-            document.getElementById('kpi-evo').innerText = evo.toFixed(1) + "%";
-            document.getElementById('kpi-evo').className = `text-2xl font-black ${evo >= 0 ? 'text-emerald-500' : 'text-red-500'}`;
-            document.getElementById('kpi-share').innerText = ((ca26 / global26) * 100).toFixed(1) + "%";
-
-            // Data aggregation par article pour variances et tops
-            const articles = aggregateArticles(filtered25, filtered26);
-
-            renderSitesCharts();
-            renderSegmentsPage();
-            renderVarianceChart(articles);
-            renderTopsFlops(articles);
-            renderPareto(articles, ca26);
-        }
-
-        function aggregateArticles(d25, d26) {
-            const map = {};
-            d25.forEach(r => {
-                const c = r['Code article'];
-                if(!map[c]) map[c] = { code: c, nom: r['Nom Code article'], ca25:0, qt25:0, ca26:0, qt26:0 };
-                map[c].ca25 += (parseFloat(r['CA HT']) || 0);
-                map[c].qt25 += (parseFloat(r['QT']) || 0);
-            });
-            d26.forEach(r => {
-                const c = r['Code article'];
-                if(!map[c]) map[c] = { code: c, nom: r['Nom Code article'], ca25:0, qt25:0, ca26:0, qt26:0 };
-                map[c].ca26 += (parseFloat(r['CA HT']) || 0);
-                map[c].qt26 += (parseFloat(r['QT']) || 0);
-            });
-
-            return Object.values(map).map(i => {
-                const p25 = i.qt25 > 0 ? i.ca25/i.qt25 : 0;
-                const p26 = i.qt26 > 0 ? i.ca26/i.qt26 : 0;
-                return {
-                    ...i,
-                    evoAbs: i.ca26 - i.ca25,
-                    priceEff: (p26 - p25) * i.qt26,
-                    volEff: (i.qt26 - i.qt25) * p25
+                merged[name] = {
+                    name,
+                    ca25: d25.ca, qt25: d25.qt,
+                    ca26: d26.ca, qt26: d26.qt,
+                    evoAbs: d26.ca - d25.ca,
+                    priceEff: (p26 - p25) * d26.qt,
+                    volEff: (d26.qt - d25.qt) * p25
                 };
             });
+
+            renderDashboard(Object.values(merged));
         }
 
-        // --- GRAPHIQUES ---
+        function renderDashboard(data) {
+            clearCharts();
+            
+            // KPIs
+            const ca25 = data.reduce((a,b) => a + b.ca25, 0);
+            const ca26 = data.reduce((a,b) => a + b.ca26, 0);
+            const evo = ca25 > 0 ? ((ca26-ca25)/ca25*100) : 0;
 
-        function renderSitesCharts() {
-            const siteAgg = {};
-            db26.forEach(r => {
-                siteAgg[r._site] = (siteAgg[r._site] || 0) + (parseFloat(r['CA HT']) || 0);
-            });
+            document.getElementById('siteKpis').innerHTML = `
+                <div class="card p-6 text-center"><p class="text-[10px] font-black uppercase text-slate-400">CA HT 2026</p><p class="text-2xl font-black">${fmt(ca26)}</p></div>
+                <div class="card p-6 text-center"><p class="text-[10px] font-black uppercase text-slate-400">Croissance</p><p class="text-2xl font-black ${evo>=0?'text-emerald-500':'text-red-500'}">${evo.toFixed(1)}%</p></div>
+                <div class="card p-6 text-center"><p class="text-[10px] font-black uppercase text-slate-400">Articles Actifs</p><p class="text-2xl font-black text-blue-600">${data.filter(i=>i.ca26>0).length}</p></div>
+            `;
 
-            const ctx1 = document.getElementById('chartSitesCompare').getContext('2d');
-            currentCharts.push(new Chart(ctx1, {
-                type: 'bar',
-                data: {
-                    labels: Object.keys(siteAgg),
-                    datasets: [{ label: 'CA HT 2026 par Site', data: Object.values(siteAgg), backgroundColor: '#3b82f6', borderRadius: 10 }]
-                },
-                options: { maintainAspectRatio: false }
-            }));
-
-            const ctx2 = document.getElementById('chartSitesShare').getContext('2d');
-            currentCharts.push(new Chart(ctx2, {
-                type: 'doughnut',
-                data: {
-                    labels: Object.keys(siteAgg),
-                    datasets: [{ data: Object.values(siteAgg), backgroundColor: ['#1e293b', '#3b82f6', '#94a3b8', '#60a5fa', '#cbd5e1'] }]
-                },
-                options: { maintainAspectRatio: false }
-            }));
+            // Graphs
+            renderVariance(data);
+            renderTops(data);
+            renderPareto(data, ca26);
         }
 
-        function renderVarianceChart(articles) {
-            const topVar = articles.sort((a,b) => Math.abs(b.evoAbs) - Math.abs(a.evoAbs)).slice(0, 8);
+        function renderVariance(data) {
+            const topVar = data.sort((a,b) => Math.abs(b.evoAbs) - Math.abs(a.evoAbs)).slice(0, 10);
             const ctx = document.getElementById('chartVariance').getContext('2d');
-            currentCharts.push(new Chart(ctx, {
+            charts.push(new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: topVar.map(i => i.nom.substring(0, 15)),
+                    labels: topVar.map(i => i.name.substring(0, 15)),
                     datasets: [
-                        { label: 'Effet Prix (DH)', data: topVar.map(i => i.priceEff), backgroundColor: '#6366f1' },
-                        { label: 'Effet Volume (DH)', data: topVar.map(i => i.volEff), backgroundColor: '#10b981' }
+                        { label: 'Effet Prix', data: topVar.map(i => i.priceEff), backgroundColor: '#6366f1' },
+                        { label: 'Effet Volume', data: topVar.map(i => i.volEff), backgroundColor: '#10b981' }
                     ]
                 },
                 options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
-            });
+            }));
         }
 
-        function renderTopsFlops(articles) {
-            const sorted = [...articles].sort((a,b) => b.evoAbs - a.evoAbs);
-            const row = i => `
-                <div class="p-4 flex justify-between items-center text-xs">
-                    <span class="font-bold text-slate-700">${i.nom}</span>
-                    <span class="font-black ${i.evoAbs >= 0 ? 'text-emerald-500' : 'text-red-500'}">${i.evoAbs > 0 ? '+' : ''}${fmt(i.evoAbs)}</span>
-                </div>`;
-            
-            document.getElementById('topList').innerHTML = sorted.slice(0, 15).map(row).join('');
-            document.getElementById('flopList').innerHTML = sorted.reverse().slice(0, 15).map(row).join('');
+        function renderTops(data) {
+            const sorted = [...data].sort((a,b) => b.evoAbs - a.evoAbs);
+            const list = (items, el) => {
+                document.getElementById(el).innerHTML = items.map(i => `
+                    <div class="p-4 flex justify-between items-center text-[11px]">
+                        <span class="font-bold text-slate-600 truncate mr-2">${i.name}</span>
+                        <span class="font-black ${i.evoAbs>=0?'text-emerald-500':'text-red-500'}">${i.evoAbs>0?'+':''}${fmt(i.evoAbs)}</span>
+                    </div>`).join('');
+            };
+            list(sorted.slice(0, 15), 'topList');
+            list(sorted.reverse().slice(0, 15), 'flopList');
         }
 
-        function renderPareto(articles, totalCA) {
-            const sorted = articles.sort((a,b) => b.ca26 - a.ca26);
+        function renderPareto(data, total) {
+            const sorted = data.sort((a,b) => b.ca26 - a.ca26);
             let cum = 0;
-            document.getElementById('paretoTable').innerHTML = sorted.map(i => {
+            document.getElementById('paretoTable').innerHTML = sorted.map((i, idx) => {
                 cum += i.ca26;
-                const part = (i.ca26 / totalCA) * 100;
-                const cumulPct = (cum / totalCA) * 100;
-                let cls = cumulPct <= 80 ? 'A' : (cumulPct <= 95 ? 'B' : 'C');
-                let color = cls === 'A' ? 'bg-emerald-100 text-emerald-700' : (cls === 'B' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500');
-                
+                const pct = (cum / total) * 100;
+                const cls = pct <= 80 ? 'A' : (pct <= 95 ? 'B' : 'C');
                 return `
                     <tr class="border-b">
-                        <td class="p-4"><span class="px-2 py-0.5 rounded text-[9px] font-black ${color}">${cls}</span></td>
-                        <td class="p-4 font-bold text-slate-600 uppercase text-[10px]">${i.nom}</td>
+                        <td class="p-4 text-slate-400 font-bold">#${idx+1}</td>
+                        <td class="p-4 font-bold text-slate-700">${i.name}</td>
                         <td class="p-4 text-right font-mono">${fmt(i.ca26)}</td>
-                        <td class="p-4 text-right text-slate-400">${part.toFixed(1)}%</td>
-                        <td class="p-4 text-right font-bold text-blue-600">${cumulPct.toFixed(1)}%</td>
+                        <td class="p-4 text-right font-black text-blue-500">${pct.toFixed(1)}%</td>
+                        <td class="p-4 text-center"><span class="px-3 py-1 rounded-full text-[10px] ${cls==='A'?'badge-a':''}">${cls}</span></td>
                     </tr>`;
             }).join('');
         }
 
-        function renderSegmentsPage() {
-            // Logique Segments Resto/Bar
-            const types = { RESTO: {ca25:0, ca26:0}, BAR: {ca25:0, ca26:0} };
-            filtered26.forEach(r => {
-                const m = mapping[r['Code article']] || {type: 'NON DÉFINI'};
-                const t = m.type.includes('BAR') ? 'BAR' : 'RESTO';
-                types[t].ca26 += (parseFloat(r['CA HT']) || 0);
-            });
-
-            const ctx = document.getElementById('chartTypeEvo').getContext('2d');
-            currentCharts.push(new Chart(ctx, {
-                type: 'pie',
-                data: {
-                    labels: ['Restaurant', 'Bar'],
-                    datasets: [{ data: [types.RESTO.ca26, types.BAR.ca26], backgroundColor: ['#1e293b', '#3b82f6'] }]
-                }
-            }));
-        }
-
         // --- HELPERS ---
+        async function readXls(f) {
+            const d = await f.arrayBuffer();
+            const wb = XLSX.read(new Uint8Array(d), {type:'array'});
+            return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        }
+        function fmt(n) { return Math.round(n).toLocaleString('fr-MA') + " DH"; }
         function showPage(p) {
             document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
             document.getElementById('page-'+p).classList.remove('hidden');
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('nav-active'));
             document.getElementById('nav-'+p).classList.add('nav-active');
         }
-
-        function clearCharts() {
-            currentCharts.forEach(c => c.destroy());
-            currentCharts = [];
-        }
-
-        async function readXls(f) {
-            const d = await f.arrayBuffer();
-            const wb = XLSX.read(new Uint8Array(d), {type: 'array'});
-            return XLSX.utils.sheet_to_json(wb.Sheets[workbook.SheetNames[0]]);
-        }
-        
-        // Redéfinition de readXls car workbook est undefined ci-dessus
-        async function readXls(f) {
-            const d = await f.arrayBuffer();
-            const wb = XLSX.read(new Uint8Array(d), {type: 'array'});
-            return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-        }
-
-        function fmt(n) { return Math.round(n).toLocaleString('fr-MA') + " DH"; }
+        function clearCharts() { charts.forEach(c => c.destroy()); charts = []; }
     </script>
 </body>
 </html>
