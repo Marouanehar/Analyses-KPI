@@ -3,122 +3,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blueberry Management Control - Audit 2025/26</title>
+    <title>Blueberry Intelligence V2 - Management Control</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f1f5f9; }
-        .nav-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 800; }
-        .card-stats { transition: transform 0.2s; }
-        .card-stats:hover { transform: translateY(-4px); }
-        .badge-a { background: #dcfce7; color: #166534; }
-        .badge-b { background: #fef9c3; color: #854d0e; }
-        .badge-c { background: #fee2e2; color: #991b1b; }
+        .nav-active { background-color: #1e293b; color: white; border-radius: 12px; }
+        .card { background: white; border-radius: 24px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); border: 1px solid #e2e8f0; }
+        .tab-btn { transition: all 0.2s ease; padding: 10px 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .sticky-table thead th { position: sticky; top: 0; background: #f8fafc; z-index: 10; }
     </style>
 </head>
 <body class="min-h-screen">
 
-    <div id="importPanel" class="fixed inset-0 z-[100] bg-slate-900/90 flex items-center justify-center p-6">
-        <div class="bg-white p-12 rounded-[40px] shadow-2xl max-w-xl w-full text-center">
-            <div class="text-6xl mb-6">📉</div>
-            <h2 class="text-3xl font-black text-slate-900 mb-2 uppercase italic tracking-tighter">Audit Management</h2>
-            <p class="text-slate-500 mb-8">Importez les ventes 2025, 2026 et les mappings famille.</p>
-            <div class="space-y-4 mb-8">
-                <input type="file" id="f25" class="block w-full text-sm border rounded-xl p-2 bg-slate-50">
-                <input type="file" id="f26" class="block w-full text-sm border rounded-xl p-2 bg-slate-50">
-                <input type="file" id="fMap" multiple class="block w-full text-sm border rounded-xl p-2 bg-blue-50">
+    <div id="importPanel" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-6">
+        <div class="bg-white p-10 rounded-[40px] shadow-2xl max-w-2xl w-full border border-blue-500/20">
+            <h2 class="text-3xl font-black text-slate-800 mb-2 text-center italic tracking-tighter uppercase">Blueberry Intelligence V2</h2>
+            <p class="text-center text-slate-400 text-sm mb-8">Outil d'Audit pour Contrôle de Gestion</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <div class="p-5 border rounded-3xl bg-slate-50">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes Janvier 2025</label>
+                    <input type="file" id="f25" class="text-xs w-full">
+                </div>
+                <div class="p-5 border rounded-3xl bg-slate-50">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2">Ventes Janvier 2026</label>
+                    <input type="file" id="f26" class="text-xs w-full">
+                </div>
+                <div class="p-5 border rounded-3xl bg-blue-50 md:col-span-2">
+                    <label class="block text-[10px] font-black uppercase text-blue-500 mb-2">Base Familles (Multiple sélection possible)</label>
+                    <input type="file" id="fMap" multiple class="text-xs w-full">
+                </div>
             </div>
-            <button onclick="startAudit()" class="w-full bg-blue-600 text-white font-black py-4 rounded-2xl hover:bg-blue-700 transition shadow-xl uppercase">Lancer l'Audit de Gestion</button>
+            <button onclick="startAnalysis()" class="w-full bg-blue-600 text-white font-black py-5 rounded-2xl hover:bg-blue-700 transition shadow-xl uppercase tracking-widest text-sm">Générer les Rapports</button>
         </div>
     </div>
 
-    <div id="mainUI" class="hidden">
-        <header class="bg-white border-b sticky top-0 z-50 shadow-sm h-20 flex items-center">
-            <div class="max-w-7xl mx-auto px-6 w-full flex justify-between items-center">
-                <h1 class="text-xl font-black text-blue-900 uppercase italic">Blueberry <span class="text-slate-400">Control</span></h1>
-                <nav class="flex gap-8 h-full">
-                    <button onclick="tab('abc')" id="tab-abc" class="nav-active px-2 text-xs uppercase font-bold">Analyse ABC</button>
-                    <button onclick="tab('variances')" id="tab-variances" class="px-2 text-xs uppercase font-bold text-slate-400">Variances</button>
-                    <button onclick="tab('topflop')" id="tab-topflop" class="px-2 text-xs uppercase font-bold text-slate-400">Top/Flop Plats</button>
-                    <button onclick="tab('matrix')" id="tab-matrix" class="px-2 text-xs uppercase font-bold text-slate-400">Matrice Stratégique</button>
+    <div id="mainUI" class="hidden flex flex-col min-h-screen">
+        <header class="bg-white border-b sticky top-0 z-50">
+            <div class="max-w-8xl mx-auto px-6 h-20 flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <span class="text-2xl font-black text-slate-900 tracking-tighter uppercase italic">Blueberry <span class="text-blue-600">Audit</span></span>
+                    
+                    <select id="siteFilter" onchange="applyGlobalFilter()" class="ml-10 bg-slate-100 border-none rounded-xl px-4 py-2 text-xs font-black uppercase text-slate-600">
+                        <option value="GLOBAL">🌏 Vue Globale</option>
+                        <option value="RABAT">📍 Rabat (Siège/Liv/AM)</option>
+                        <option value="MOHAMMEDIA">📍 Mohammedia</option>
+                        <option value="MEGA MALL">📍 Mega Mall</option>
+                        <option value="ARRIBAT CENTER">📍 Arribat Center</option>
+                        <option value="CASA">📍 Casablanca</option>
+                    </select>
+                </div>
+                
+                <nav class="flex gap-2">
+                    <button onclick="showPage('sites')" id="nav-sites" class="tab-btn nav-active">Performance Sites</button>
+                    <button onclick="showPage('segments')" id="nav-segments" class="tab-btn">Segments & Pôles</button>
+                    <button onclick="showPage('variance')" id="nav-variance" class="tab-btn">Variance (Prix/Vol)</button>
+                    <button onclick="showPage('products')" id="nav-products" class="tab-btn">Top/Flop Plats</button>
+                    <button onclick="showPage('pareto')" id="nav-pareto" class="tab-btn text-emerald-600">Pareto ABC</button>
                 </nav>
             </div>
         </header>
 
-        <main class="max-w-7xl mx-auto p-6 lg:p-10">
+        <main class="flex-1 max-w-8xl mx-auto p-6 lg:p-10 w-full">
             
-            <div id="sec-abc" class="space-y-8">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div class="bg-white p-6 rounded-3xl border-l-8 border-emerald-500 shadow-sm">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Articles Classe A</p>
-                        <p id="abc-count-a" class="text-3xl font-black">0</p>
-                        <p class="text-xs text-slate-400">Génèrent 80% du CA</p>
+            <div id="page-sites" class="page-content space-y-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="card p-6 border-l-4 border-blue-500">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">CA 2026 (Site sélectionné)</p>
+                        <p id="kpi-ca26" class="text-2xl font-black text-slate-900">0 DH</p>
                     </div>
-                    <div class="bg-white p-6 rounded-3xl border-l-8 border-amber-400 shadow-sm">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Articles Classe B</p>
-                        <p id="abc-count-b" class="text-3xl font-black">0</p>
-                        <p class="text-xs text-slate-400">Génèrent 15% du CA</p>
+                    <div class="card p-6">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Évolution</p>
+                        <p id="kpi-evo" class="text-2xl font-black">0%</p>
                     </div>
-                    <div class="bg-white p-6 rounded-3xl border-l-8 border-red-500 shadow-sm">
-                        <p class="text-[10px] font-black text-slate-400 uppercase">Articles Classe C</p>
-                        <p id="abc-count-c" class="text-3xl font-black">0</p>
-                        <p class="text-xs text-slate-400">Génèrent 5% du CA</p>
+                    <div class="card p-6">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Part du CA Global</p>
+                        <p id="kpi-share" class="text-2xl font-black text-slate-500">0%</p>
+                    </div>
+                    <div class="card p-6 border-l-4 border-emerald-500">
+                        <p class="text-[10px] font-black text-slate-400 uppercase">Top Famille Site</p>
+                        <p id="kpi-topfam" class="text-lg font-black text-emerald-600">-</p>
                     </div>
                 </div>
-                <div class="bg-white rounded-[32px] overflow-hidden border">
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-50 border-b">
-                            <tr class="text-[10px] font-black uppercase text-slate-500">
-                                <th class="p-4">Plat</th>
-                                <th class="p-4">Famille</th>
-                                <th class="p-4 text-right">CA 2026</th>
-                                <th class="p-4 text-right">Cumul %</th>
-                                <th class="p-4 text-center">Classe</th>
-                            </tr>
-                        </thead>
-                        <tbody id="abc-table" class="text-sm"></tbody>
-                    </table>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="card p-8 h-[400px]"><canvas id="chartSitesCompare"></canvas></div>
+                    <div class="card p-8 h-[400px]"><canvas id="chartSitesShare"></canvas></div>
                 </div>
             </div>
 
-            <div id="sec-variances" class="hidden space-y-8">
-                <div class="bg-white p-8 rounded-[40px] border shadow-sm">
-                    <h3 class="font-black text-slate-800 mb-6 uppercase text-sm">Décomposition de l'Évolution (Prix vs Volume)</h3>
-                    <div class="h-80"><canvas id="chartVariances"></canvas></div>
-                </div>
-                <div id="variance-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-            </div>
-
-            <div id="sec-topflop" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-10">
-                <div class="space-y-4">
-                    <h3 class="font-black text-emerald-600 uppercase text-sm">🚀 Top 10 Progressions (DH)</h3>
-                    <div id="top-list" class="space-y-2"></div>
-                </div>
-                <div class="space-y-4">
-                    <h3 class="font-black text-red-600 uppercase text-sm">🔻 Top 10 Déclins (DH)</h3>
-                    <div id="flop-list" class="space-y-2"></div>
+            <div id="page-segments" class="page-content hidden space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="card p-8">
+                        <h3 class="font-black text-xs uppercase mb-6">Resto vs Bar : Evolution</h3>
+                        <canvas id="chartTypeEvo"></canvas>
+                    </div>
+                    <div class="card p-8">
+                        <h3 class="font-black text-xs uppercase mb-6">Focus Pâtisserie / Glace</h3>
+                        <div id="listPatGlace" class="space-y-4"></div>
+                    </div>
                 </div>
             </div>
 
-            <div id="sec-matrix" class="hidden">
-                <div class="grid grid-cols-2 gap-4 h-[600px]">
-                    <div class="bg-blue-50 rounded-3xl p-6 border-2 border-dashed border-blue-200 flex flex-col items-center">
-                        <p class="font-black text-blue-600 uppercase text-xs mb-4">⭐ STARS (Haut Volume / Croissance)</p>
-                        <div id="mat-stars" class="w-full space-y-2 overflow-y-auto"></div>
+            <div id="page-variance" class="page-content hidden space-y-8">
+                <div class="bg-blue-900 text-white p-8 rounded-[40px] shadow-xl">
+                    <h2 class="text-xl font-bold mb-2">Analyse de la Variance</h2>
+                    <p class="text-blue-200 text-sm">Décomposition de la variation du CA entre l'Effet Prix (hausse/baisse tarifaire) et l'Effet Volume (hausse/baisse de fréquentation).</p>
+                </div>
+                <div class="card p-8 h-[450px]"><canvas id="chartVariance"></canvas></div>
+            </div>
+
+            <div id="page-products" class="page-content hidden space-y-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="card overflow-hidden">
+                        <div class="p-6 bg-emerald-50 border-b border-emerald-100 font-black text-emerald-700 text-xs uppercase">🚀 Top 15 Croissances CA (DH)</div>
+                        <div id="topList" class="divide-y"></div>
                     </div>
-                    <div class="bg-amber-50 rounded-3xl p-6 border-2 border-dashed border-amber-200 flex flex-col items-center">
-                        <p class="font-black text-amber-600 uppercase text-xs mb-4">❓ DILEMMES (Faible Vol / Croissance)</p>
-                        <div id="mat-dilemmas" class="w-full space-y-2 overflow-y-auto"></div>
+                    <div class="card overflow-hidden">
+                        <div class="p-6 bg-red-50 border-b border-red-100 font-black text-red-700 text-xs uppercase">🔻 Top 15 Déclins CA (DH)</div>
+                        <div id="flopList" class="divide-y"></div>
                     </div>
-                    <div class="bg-emerald-50 rounded-3xl p-6 border-2 border-dashed border-emerald-200 flex flex-col items-center">
-                        <p class="font-black text-emerald-600 uppercase text-xs mb-4">💰 CASH COWS (Haut Volume / Déclin)</p>
-                        <div id="mat-cows" class="w-full space-y-2 overflow-y-auto"></div>
-                    </div>
-                    <div class="bg-red-50 rounded-3xl p-6 border-2 border-dashed border-red-200 flex flex-col items-center">
-                        <p class="font-black text-red-600 uppercase text-xs mb-4">🐕 DOGS (Faible Vol / Déclin)</p>
-                        <div id="mat-dogs" class="w-full space-y-2 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <div id="page-pareto" class="page-content hidden space-y-8">
+                <div class="card overflow-hidden">
+                    <div class="p-6 border-b font-black text-xs uppercase">Classification ABC des articles (80% du CA)</div>
+                    <div class="overflow-x-auto max-h-[600px] sticky-table">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="text-[10px] font-black uppercase text-slate-400 bg-slate-50">
+                                    <th class="p-4">Classe</th>
+                                    <th class="p-4">Article</th>
+                                    <th class="p-4 text-right">CA 2026</th>
+                                    <th class="p-4 text-right">Part %</th>
+                                    <th class="p-4 text-right">Cumul %</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paretoTable" class="text-sm"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -127,132 +152,238 @@
     </div>
 
     <script>
-        let fullData = [];
-        let mapping = {};
+        let db25 = [], db26 = [], mapping = {};
+        let filtered25 = [], filtered26 = [];
+        let siteStats = {};
+        let currentCharts = [];
 
-        async function startAudit() {
+        // --- MOTEUR DE SEGMENTATION ---
+        function getSiteName(nomSite) {
+            if (!nomSite) return "RABAT";
+            const ns = nomSite.toUpperCase();
+            if (ns.includes("MOHAMMEDIA")) return "MOHAMMEDIA";
+            if (ns.includes("MEGA MALL") || ns.includes("MM ")) return "MEGA MALL";
+            if (ns.includes("ARRIBAT CENTER")) return "ARRIBAT CENTER";
+            if (ns.includes("CASA")) return "CASA";
+            return "RABAT";
+        }
+
+        async function startAnalysis() {
             const f25 = document.getElementById('f25').files[0];
             const f26 = document.getElementById('f26').files[0];
             const fMaps = document.getElementById('fMap').files;
 
-            if(!f25 || !f26 || fMaps.length === 0) return alert("Charger tous les fichiers.");
+            if (!f25 || !f26 || fMaps.length === 0) return alert("Charger tous les fichiers.");
 
-            // mapping
-            for(let f of fMaps) {
+            // 1. Mapping
+            mapping = {};
+            for (let f of fMaps) {
                 const rows = await readXls(f);
                 rows.forEach(r => {
                     const code = r['Code article'];
-                    if(code) mapping[code] = r['Famille'] || 'AUTRES';
+                    if (code) mapping[code] = {
+                        fam: r['Famille'] || 'AUTRES',
+                        type: r['TYPE'] || 'NON DÉFINI',
+                        pg: r['PAT/GLACE'] || 'NON DÉFINI'
+                    };
                 });
             }
 
-            const d25 = await readXls(f25);
-            const d26 = await readXls(f26);
+            // 2. Ventes avec injection de Site
+            db25 = (await readXls(f25)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
+            db26 = (await readXls(f26)).map(r => ({...r, _site: getSiteName(r['Nom Site'])}));
 
-            process(d25, d26);
+            applyGlobalFilter();
             document.getElementById('importPanel').classList.add('hidden');
             document.getElementById('mainUI').classList.remove('hidden');
-            renderABC();
-            renderVariances();
-            renderTopFlop();
-            renderMatrix();
         }
 
-        function process(d25, d26) {
-            const items = {};
-            const agg = (data, yr) => {
-                data.forEach(r => {
-                    const code = r['Code article'];
-                    if(!items[code]) items[code] = { code, nom: r['Nom Code article'], ca25:0, qt25:0, ca26:0, qt26:0, fam: mapping[code]||'AUTRES' };
-                    items[code][yr === 25 ? 'ca25' : 'ca26'] += parseFloat(r['CA HT']) || 0;
-                    items[code][yr === 25 ? 'qt25' : 'qt26'] += parseFloat(r['QT']) || 0;
-                });
-            };
-            agg(d25, 25); agg(d26, 26);
-            fullData = Object.values(items).map(i => {
+        function applyGlobalFilter() {
+            const site = document.getElementById('siteFilter').value;
+            
+            if (site === "GLOBAL") {
+                filtered25 = db25;
+                filtered26 = db26;
+            } else {
+                filtered25 = db25.filter(r => r._site === site);
+                filtered26 = db26.filter(r => r._site === site);
+            }
+            
+            refreshDashboard();
+        }
+
+        function refreshDashboard() {
+            clearCharts();
+            
+            // Calculs de base
+            const ca25 = filtered25.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
+            const ca26 = filtered26.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
+            const global26 = db26.reduce((a,b) => a + (parseFloat(b['CA HT']) || 0), 0);
+
+            // KPI UI
+            document.getElementById('kpi-ca26').innerText = fmt(ca26);
+            const evo = ca25 > 0 ? ((ca26 - ca25) / ca25 * 100) : 0;
+            document.getElementById('kpi-evo').innerText = evo.toFixed(1) + "%";
+            document.getElementById('kpi-evo').className = `text-2xl font-black ${evo >= 0 ? 'text-emerald-500' : 'text-red-500'}`;
+            document.getElementById('kpi-share').innerText = ((ca26 / global26) * 100).toFixed(1) + "%";
+
+            // Data aggregation par article pour variances et tops
+            const articles = aggregateArticles(filtered25, filtered26);
+
+            renderSitesCharts();
+            renderSegmentsPage();
+            renderVarianceChart(articles);
+            renderTopsFlops(articles);
+            renderPareto(articles, ca26);
+        }
+
+        function aggregateArticles(d25, d26) {
+            const map = {};
+            d25.forEach(r => {
+                const c = r['Code article'];
+                if(!map[c]) map[c] = { code: c, nom: r['Nom Code article'], ca25:0, qt25:0, ca26:0, qt26:0 };
+                map[c].ca25 += (parseFloat(r['CA HT']) || 0);
+                map[c].qt25 += (parseFloat(r['QT']) || 0);
+            });
+            d26.forEach(r => {
+                const c = r['Code article'];
+                if(!map[c]) map[c] = { code: c, nom: r['Nom Code article'], ca25:0, qt25:0, ca26:0, qt26:0 };
+                map[c].ca26 += (parseFloat(r['CA HT']) || 0);
+                map[c].qt26 += (parseFloat(r['QT']) || 0);
+            });
+
+            return Object.values(map).map(i => {
                 const p25 = i.qt25 > 0 ? i.ca25/i.qt25 : 0;
                 const p26 = i.qt26 > 0 ? i.ca26/i.qt26 : 0;
                 return {
                     ...i,
-                    evoCA: i.ca26 - i.ca25,
+                    evoAbs: i.ca26 - i.ca25,
                     priceEff: (p26 - p25) * i.qt26,
                     volEff: (i.qt26 - i.qt25) * p25
                 };
             });
         }
 
-        function renderABC() {
-            const sorted = [...fullData].sort((a,b) => b.ca26 - a.ca26);
-            const total = sorted.reduce((a,b) => a + b.ca26, 0);
-            let cum = 0;
-            const counts = {A:0, B:0, C:0};
+        // --- GRAPHIQUES ---
 
-            document.getElementById('abc-table').innerHTML = sorted.slice(0, 50).map(i => {
-                cum += i.ca26;
-                const pct = (cum/total)*100;
-                let cls = 'C';
-                if(pct <= 80) cls = 'A'; else if(pct <= 95) cls = 'B';
-                counts[cls]++;
-                return `
-                    <tr class="border-b hover:bg-slate-50 transition">
-                        <td class="p-4 font-bold">${i.nom}</td>
-                        <td class="p-4 text-xs text-slate-400">${i.fam}</td>
-                        <td class="p-4 text-right font-mono">${fmt(i.ca26)}</td>
-                        <td class="p-4 text-right text-xs">${pct.toFixed(1)}%</td>
-                        <td class="p-4 text-center"><span class="px-3 py-1 rounded-full text-[10px] font-black badge-${cls.toLowerCase()}">${cls}</span></td>
-                    </tr>
-                `;
-            }).join('');
-            document.getElementById('abc-count-a').innerText = counts.A;
-            document.getElementById('abc-count-b').innerText = counts.B;
-            document.getElementById('abc-count-c').innerText = counts.C;
-        }
+        function renderSitesCharts() {
+            const siteAgg = {};
+            db26.forEach(r => {
+                siteAgg[r._site] = (siteAgg[r._site] || 0) + (parseFloat(r['CA HT']) || 0);
+            });
 
-        function renderVariances() {
-            const top5 = [...fullData].sort((a,b) => Math.abs(b.evoCA) - Math.abs(a.evoCA)).slice(0, 5);
-            new Chart(document.getElementById('chartVariances'), {
+            const ctx1 = document.getElementById('chartSitesCompare').getContext('2d');
+            currentCharts.push(new Chart(ctx1, {
                 type: 'bar',
                 data: {
-                    labels: top5.map(i => i.nom.substring(0, 15)),
+                    labels: Object.keys(siteAgg),
+                    datasets: [{ label: 'CA HT 2026 par Site', data: Object.values(siteAgg), backgroundColor: '#3b82f6', borderRadius: 10 }]
+                },
+                options: { maintainAspectRatio: false }
+            }));
+
+            const ctx2 = document.getElementById('chartSitesShare').getContext('2d');
+            currentCharts.push(new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(siteAgg),
+                    datasets: [{ data: Object.values(siteAgg), backgroundColor: ['#1e293b', '#3b82f6', '#94a3b8', '#60a5fa', '#cbd5e1'] }]
+                },
+                options: { maintainAspectRatio: false }
+            }));
+        }
+
+        function renderVarianceChart(articles) {
+            const topVar = articles.sort((a,b) => Math.abs(b.evoAbs) - Math.abs(a.evoAbs)).slice(0, 8);
+            const ctx = document.getElementById('chartVariance').getContext('2d');
+            currentCharts.push(new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: topVar.map(i => i.nom.substring(0, 15)),
                     datasets: [
-                        { label: 'Effet Prix (DH)', data: top5.map(i => i.priceEff), backgroundColor: '#3b82f6' },
-                        { label: 'Effet Volume (DH)', data: top5.map(i => i.volEff), backgroundColor: '#10b981' }
+                        { label: 'Effet Prix (DH)', data: topVar.map(i => i.priceEff), backgroundColor: '#6366f1' },
+                        { label: 'Effet Volume (DH)', data: topVar.map(i => i.volEff), backgroundColor: '#10b981' }
                     ]
                 },
                 options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true } } }
             });
         }
 
-        function renderTopFlop() {
-            const sorted = [...fullData].sort((a,b) => b.evoCA - a.evoCA);
-            const row = (i) => `<div class="bg-white p-4 rounded-2xl flex justify-between shadow-sm border">
-                <div class="text-xs font-bold">${i.nom}</div>
-                <div class="font-black ${i.evoCA > 0 ? 'text-emerald-500' : 'text-red-500'}">${fmt(i.evoCA)}</div>
-            </div>`;
-            document.getElementById('top-list').innerHTML = sorted.slice(0,10).map(row).join('');
-            document.getElementById('flop-list').innerHTML = sorted.reverse().slice(0,10).map(row).join('');
-        }
-
-        function renderMatrix() {
-            const avgQt = fullData.reduce((a,b) => a+b.qt26,0)/fullData.length;
-            const items = (filter) => fullData.filter(filter).slice(0, 5).map(i => `<div class="bg-white p-2 rounded-lg text-[10px] font-bold shadow-sm w-full">${i.nom}</div>`).join('');
+        function renderTopsFlops(articles) {
+            const sorted = [...articles].sort((a,b) => b.evoAbs - a.evoAbs);
+            const row = i => `
+                <div class="p-4 flex justify-between items-center text-xs">
+                    <span class="font-bold text-slate-700">${i.nom}</span>
+                    <span class="font-black ${i.evoAbs >= 0 ? 'text-emerald-500' : 'text-red-500'}">${i.evoAbs > 0 ? '+' : ''}${fmt(i.evoAbs)}</span>
+                </div>`;
             
-            document.getElementById('mat-stars').innerHTML = items(i => i.qt26 >= avgQt && i.evoCA > 0);
-            document.getElementById('mat-dilemmas').innerHTML = items(i => i.qt26 < avgQt && i.evoCA > 0);
-            document.getElementById('mat-cows').innerHTML = items(i => i.qt26 >= avgQt && i.evoCA <= 0);
-            document.getElementById('mat-dogs').innerHTML = items(i => i.qt26 < avgQt && i.evoCA <= 0);
+            document.getElementById('topList').innerHTML = sorted.slice(0, 15).map(row).join('');
+            document.getElementById('flopList').innerHTML = sorted.reverse().slice(0, 15).map(row).join('');
         }
 
-        function tab(t) {
-            document.querySelectorAll('main > div').forEach(d => d.classList.add('hidden'));
-            document.getElementById('sec-'+t).classList.remove('hidden');
-            document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
-            document.getElementById('tab-'+t).classList.add('nav-active');
+        function renderPareto(articles, totalCA) {
+            const sorted = articles.sort((a,b) => b.ca26 - a.ca26);
+            let cum = 0;
+            document.getElementById('paretoTable').innerHTML = sorted.map(i => {
+                cum += i.ca26;
+                const part = (i.ca26 / totalCA) * 100;
+                const cumulPct = (cum / totalCA) * 100;
+                let cls = cumulPct <= 80 ? 'A' : (cumulPct <= 95 ? 'B' : 'C');
+                let color = cls === 'A' ? 'bg-emerald-100 text-emerald-700' : (cls === 'B' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500');
+                
+                return `
+                    <tr class="border-b">
+                        <td class="p-4"><span class="px-2 py-0.5 rounded text-[9px] font-black ${color}">${cls}</span></td>
+                        <td class="p-4 font-bold text-slate-600 uppercase text-[10px]">${i.nom}</td>
+                        <td class="p-4 text-right font-mono">${fmt(i.ca26)}</td>
+                        <td class="p-4 text-right text-slate-400">${part.toFixed(1)}%</td>
+                        <td class="p-4 text-right font-bold text-blue-600">${cumulPct.toFixed(1)}%</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        function renderSegmentsPage() {
+            // Logique Segments Resto/Bar
+            const types = { RESTO: {ca25:0, ca26:0}, BAR: {ca25:0, ca26:0} };
+            filtered26.forEach(r => {
+                const m = mapping[r['Code article']] || {type: 'NON DÉFINI'};
+                const t = m.type.includes('BAR') ? 'BAR' : 'RESTO';
+                types[t].ca26 += (parseFloat(r['CA HT']) || 0);
+            });
+
+            const ctx = document.getElementById('chartTypeEvo').getContext('2d');
+            currentCharts.push(new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Restaurant', 'Bar'],
+                    datasets: [{ data: [types.RESTO.ca26, types.BAR.ca26], backgroundColor: ['#1e293b', '#3b82f6'] }]
+                }
+            }));
+        }
+
+        // --- HELPERS ---
+        function showPage(p) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-'+p).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('nav-active'));
+            document.getElementById('nav-'+p).classList.add('nav-active');
+        }
+
+        function clearCharts() {
+            currentCharts.forEach(c => c.destroy());
+            currentCharts = [];
         }
 
         async function readXls(f) {
             const d = await f.arrayBuffer();
-            const wb = XLSX.read(new Uint8Array(d), {type:'array'});
+            const wb = XLSX.read(new Uint8Array(d), {type: 'array'});
+            return XLSX.utils.sheet_to_json(wb.Sheets[workbook.SheetNames[0]]);
+        }
+        
+        // Redéfinition de readXls car workbook est undefined ci-dessus
+        async function readXls(f) {
+            const d = await f.arrayBuffer();
+            const wb = XLSX.read(new Uint8Array(d), {type: 'array'});
             return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
         }
 
